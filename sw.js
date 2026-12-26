@@ -1,4 +1,4 @@
-const V='pinch-f7480d6f595d',G='game-f7480d6f595d.html',F=['manifest.webmanifest','app-512.png','app-192.png','app-180.png','app-48.png'];
+const V='pinch-4b0623309dcf',G='game-4b0623309dcf.html',F=['manifest.webmanifest','app-512.png','app-192.png','app-180.png','app-48.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all([c.addAll(F.map(f=>new Request(f,{cache:'reload'}))),fetch(G,{cache:'reload'}).then(r=>{if(!r.ok)throw 0;return c.put('./',r)})])).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pinch-')&&n!==V).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;e.respondWith(caches.open(V).then(c=>c.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
