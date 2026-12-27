@@ -141,7 +141,7 @@ window.HE = (() => {
     let at = x.currentTime + .03;
     for (const b of all) {
       const n = x.createBufferSource(), g = x.createGain(); g.gain.value = 1.5; n.buffer = b; n.connect(g).connect(snd.out); n.start(at);
-      now.push(n); at += b.duration + .06;
+      now.push(n); at += b.duration + .16; // a short breath, so that a letter's name stands out
     }
     busyTill = at;
     snd.mus.gain.cancelScheduledValues(x.currentTime); snd.mus.gain.setTargetAtTime(.14, x.currentTime, .06); snd.mus.gain.setTargetAtTime(.5, at, .25);
@@ -247,7 +247,7 @@ window.HE = (() => {
       return `<i class="${st.got[i] ? 'got' : now ? 'now' : ''}${i === pop ? ' pop' : ''}">${st.got[i] ? l : now ? (HE.clips && G.snd.on && level(c) >= 3 ? '🔊' : c) : ''}</i>`;
     }).join('');
   }
-  const ask = () => { if (cur) speak('חַפְּשׂוּ אֶת הָאוֹת ' + name(cur.c), 1); else { const s = G.sites[G.goal]; if (s && s.got.every(Boolean)) speak(s.word.text, 1); } };
+  const ask = () => { if (cur) speak(['חַפְּשׂוּ אֶת הָאוֹת', name(cur.c)], 1); else { const s = G.sites[G.goal]; if (s && s.got.every(Boolean)) speak(s.word.text, 1); } };
 
   function reset() {
     clearGates(); trayKey = ''; told = 0;
