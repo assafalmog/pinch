@@ -1,8 +1,10 @@
 {
  "id": "./",
- "name": "Pinch and the Foam Bombs",
- "short_name": "Pinch",
- "description": "A small crab in a giant world.",
+ "name": "פינץ׳ ופצצות הקצף",
+ "short_name": "פינץ׳",
+ "description": "סרטן קטן בעולם ענק. משחק ללימוד אותיות בעברית.",
+ "lang": "he",
+ "dir": "rtl",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",
