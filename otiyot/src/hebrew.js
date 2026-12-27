@@ -55,26 +55,33 @@ window.HE = (() => {
   }
   const met = w => { recent = [...recent.filter(x => x !== w.text), w.text].slice(-14); save(); };
 
-  /* ---------- voice ---------- */
-  const syn = window.speechSynthesis;
-  let voice = null, talking = 0, queued = 0;
-  const findVoice = () => {
-    const he = syn ? syn.getVoices().filter(v => /^(he|iw)\b/i.test(v.lang.replace('_', '-'))) : [];
-    voice = he.find(v => v.localService) || he[0] || null;
-    document.body.classList.toggle('novoice', !voice);
-  };
-  if (syn) { findVoice(); try { syn.addEventListener('voiceschanged', findVoice); } catch { syn.onvoiceschanged = findVoice; } }
-  else document.body.classList.add('novoice');
-  const duck = k => { const s = window.G && G.snd; if (s && s.mus) s.mus.gain.setTargetAtTime(k, s.x.currentTime, .08); };
-  // force: a letter or a word the child must hear. Other messages wait their turn, or are dropped.
-  function speak(text, force) {
-    if (!voice || (window.G && G.snd && !G.snd.on)) return;
-    if (!force && (queued || syn.speaking || syn.pending)) return;
-    const u = new SpeechSynthesisUtterance(text), id = ++talking;
-    u.voice = voice; u.lang = voice.lang; u.rate = .82; u.pitch = 1.1;
-    u.onstart = () => duck(.16);
-    u.onend = u.onerror = () => { if (id === talking) duck(.5); };
-    if (syn.speaking || syn.pending || queued) { queued = id; syn.cancel(); setTimeout(() => { if (id === talking) { queued = 0; syn.speak(u); } }, 60); } else syn.speak(u);
+  /* ---------- voice ----------
+     Recorded clips that travel inside the page (HE.clips, from src/voice/). The voice of the device is never used:
+     many tablets claim to have a Hebrew one and then read the punctuation out loud in English. */
+  const buf = {};
+  let now = [], busyTill = 0, turn = 0;
+  const clean = s => s.replace(/\p{Extended_Pictographic}|\ufe0f/gu, '').trim();
+  function decode(key) {
+    return buf[key] ??= new Promise((ok, no) => {
+      const s = atob(HE.clips[key]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+      G.snd.x.decodeAudioData(a.buffer, ok, no);
+    }).catch(() => null);
+  }
+  // what: a clip, or a list of clips to say one after the other.
+  // force: something the child must hear now. Anything else is dropped while the voice is busy.
+  async function speak(what, force) {
+    const keys = [].concat(what).map(clean).filter(k => HE.clips && HE.clips[k]), snd = window.G && G.snd;
+    if (!keys.length || !snd || !snd.x || !snd.on) return;
+    const x = snd.x; if (!force && x.currentTime < busyTill) return;
+    const id = ++turn; now.forEach(n => { try { n.stop(); } catch { } }); now = []; busyTill = x.currentTime + 1;
+    const all = (await Promise.all(keys.map(decode))).filter(Boolean); if (id !== turn) return;
+    let at = x.currentTime + .03;
+    for (const b of all) {
+      const n = x.createBufferSource(), g = x.createGain(); g.gain.value = 1.5; n.buffer = b; n.connect(g).connect(snd.out); n.start(at);
+      now.push(n); at += b.duration + .06;
+    }
+    busyTill = at;
+    snd.mus.gain.cancelScheduledValues(x.currentTime); snd.mus.gain.setTargetAtTime(.14, x.currentTime, .06); snd.mus.gain.setTargetAtTime(.5, at, .25);
   }
   const name = c => LETTERS[c][0];
 
@@ -143,7 +150,7 @@ window.HE = (() => {
   }
 
   function wordDone(st) {
-    speak(st.word.text, 1);
+    speak(['כָּל הַכָּבוֹד!', st.word.text], 1);
     G.say(`כָּל הַכָּבוֹד! ${st.word.text} ${st.word.pic}`, 3, 1);
     const p = G.crab.p; G.addPick('heart', p.x, p.z, p.y + 3, G.V(4, 9, 4)); G.crab.joy = Math.max(G.crab.joy, 1.2);
   }
@@ -161,7 +168,7 @@ window.HE = (() => {
       drop(b); g.bub.splice(g.bub.indexOf(b), 1); mark(g.c, false);
       G.snd.pop(); G.snd.tone(260, 170, .3, .22, 'triangle');
       G.say(`זוֹ ${b.c}. מְחַפְּשִׂים אֶת ${g.c}`, 2.6, 1);
-      speak(`זוֹ ${name(b.c)}. מְחַפְּשִׂים אֶת ${name(g.c)}`, 1);
+      speak(['זוֹ', name(b.c), 'מְחַפְּשִׂים אֶת', name(g.c)], 1);
     }
   }
 
@@ -169,15 +176,15 @@ window.HE = (() => {
   let trayKey = '';
   function drawTray(pop = -1) {
     const st = G.sites[G.goal], el = $('tray'); if (!st || !st.word) { el.classList.add('off'); return; }
-    const key = [G.goal, st.got.join(), cur && cur.slot, voice ? 1 : 0].join('|'); if (key === trayKey && pop < 0) return; trayKey = key;
+    const key = [G.goal, st.got.join(), cur && cur.slot, G.snd.on ? 1 : 0].join('|'); if (key === trayKey && pop < 0) return; trayKey = key;
     el.classList.remove('off');
     el.innerHTML = `<span class="pic">${st.word.pic}</span>` + st.word.ltr.map((l, i) => {
       const now = cur && cur.slot === i, c = st.word.ch[i];
       // a letter the child knows well is only spoken, so it has to be recognised by its name
-      return `<i class="${st.got[i] ? 'got' : now ? 'now' : ''}${i === pop ? ' pop' : ''}">${st.got[i] ? l : now ? (voice && level(c) >= 3 ? '🔊' : c) : ''}</i>`;
+      return `<i class="${st.got[i] ? 'got' : now ? 'now' : ''}${i === pop ? ' pop' : ''}">${st.got[i] ? l : now ? (HE.clips && G.snd.on && level(c) >= 3 ? '🔊' : c) : ''}</i>`;
     }).join('');
   }
-  const ask = () => { if (cur) speak(`חַפְּשׂוּ אֶת הָאוֹת ${name(cur.c)}`, 1); else { const s = G.sites[G.goal]; if (s && s.got.every(Boolean)) speak(s.word.text, 1); } };
+  const ask = () => { if (cur) speak('חַפְּשׂוּ אֶת הָאוֹת ' + name(cur.c), 1); else { const s = G.sites[G.goal]; if (s && s.got.every(Boolean)) speak(s.word.text, 1); } };
 
   function reset() {
     clearGates(); trayKey = ''; told = 0;
@@ -220,7 +227,7 @@ window.HE = (() => {
     const el = $('quiz'), born = performance.now();
     let blanks = missing.length ? missing : [rnd(st.word.ch.length)], w = st.word, ready = true;
     const finish = () => {
-      ready = false; met(st.word); met(w); speak(w.text, 1); G.snd.win(); el.querySelector('h3').textContent = 'כָּל הַכָּבוֹד!'; el.classList.add('won');
+      ready = false; met(st.word); met(w); speak(['כָּל הַכָּבוֹד!', w.text], 1); G.snd.win(); el.querySelector('h3').textContent = 'כָּל הַכָּבוֹד!'; el.classList.add('won');
       setTimeout(() => { el.classList.add('off'); el.classList.remove('won'); G.quiz = 0; G.play = true; trayKey = ''; open(); }, 1700);
     };
     const show = (title, body, tiles, right, onRight, hint) => {
@@ -248,9 +255,9 @@ window.HE = (() => {
             const s = el.querySelectorAll('.word i')[k]; s.textContent = w.ltr[k]; s.className = 'fill';
             if (!blanks.length) finish(); else { speak(name(c), 1); setTimeout(() => { ready = true; next(); }, 900); }
           },
-          v => { mark(c, false); speak(`זוֹ ${name(v)}. הַמִּלָּה הִיא ${w.text}`, 1); });
+          v => { mark(c, false); speak(['זוֹ', name(v), 'הַמִּלָּה הִיא', w.text], 1); });
       };
-      next(); speak(`אֵיזוֹ אוֹת חֲסֵרָה בַּמִּלָּה ${w.text}?`, 1);
+      next(); speak(['אֵיזוֹ אוֹת חֲסֵרָה בַּמִּלָּה', w.text], 1);
     }
     el.classList.remove('off');
   }
@@ -267,7 +274,7 @@ window.HE = (() => {
     const [n, w, pic] = LETTERS[c];
     $('abcard').innerHTML = `<b>${c}</b><div><em>${n}</em><span>${pic} ${w}</span></div>`; $('abcard').dataset.c = c;
     document.querySelectorAll('#abgrid button').forEach(b => b.classList.toggle('sel', b.dataset.c === c));
-    if (loud) speak(`${n}. ${w}`, 1);
+    if (loud) speak([n, w], 1);
   }
 
   /* ---------- the end of a stage ---------- */
@@ -278,16 +285,14 @@ window.HE = (() => {
 
   // wired once the game has built the page
   addEventListener('load', () => {
-    $('abc').addEventListener('click', () => { album(); });
+    $('abc').addEventListener('click', () => { G.snd.start(); album(); });
     $('abx').addEventListener('click', () => album(false));
     $('abgrid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) card(b.dataset.c); });
     $('abcard').addEventListener('click', e => card(e.currentTarget.dataset.c));
     $('words').addEventListener('click', e => { const b = e.target.closest('button'); if (b) speak(b.dataset.t, 1); });
     $('tray').addEventListener('click', ask);
-    // tablets let a page speak only after a tap, so the first tap says hello
-    $('go').addEventListener('click', () => speak('בּוֹאוּ נִלְמַד אוֹתִיּוֹת!', 1));
-    $('go2').addEventListener('click', () => speak('בּוֹאוּ נִלְמַד אוֹתִיּוֹת!', 1));
+    for (const b of ['go', 'go2']) $(b).addEventListener('click', () => speak('בּוֹאוּ נִלְמַד אוֹתִיּוֹת!', 1));
   });
 
-  return { reset, tick, lock, end, album, say: t => speak(t.replace(/\p{Extended_Pictographic}/gu, '')), WORDS, LETTERS, level, get gates() { return gates; }, get cur() { return cur; } };
+  return { reset, tick, lock, end, album, say: t => speak(t), WORDS, LETTERS, level, get gates() { return gates; }, get cur() { return cur; } };
 })();
