@@ -21,7 +21,7 @@
   function draw() {
     $('mission').classList.toggle('on', !free); $('free').classList.toggle('on', free);
     for (const p of PLACES) { const e = $('m-' + p), ok = save.seen.includes(p); e.classList.toggle('lock', !ok); e.disabled = !ok; e.style.display = p === 'sea' && !free ? 'none' : ''; }
-    $('mapT').textContent = free ? 'NO BOMBS, NO ENEMIES. DO WHAT YOU LIKE!' : save.won ? 'YOU HAVE ALL THE CREATURES NOW!' : 'STOP THE FOAM BOMBS!';
+    $('mapT').textContent = free ? 'NO BOMBS. EXPLORE AND DO THE QUESTS!' : save.won ? 'YOU HAVE ALL THE CREATURES NOW!' : 'STOP THE FOAM BOMBS!';
   }
   function go(p) {
     if (!save.seen.includes(p)) return; G.pause = false; $('map').classList.add('off'); G.snd.start(); G.free = free; G.sea = p === 'sea'; G.play = false; G.cut = null; G.state = 'wait'; G.go(p === 'sea' ? 'beach' : p);
@@ -34,7 +34,7 @@
   let had = 0;
   MORE.tick = () => {
     if (G.have.length > had) { had = G.have.length; const all = [...new Set([...save.have, ...G.have])].sort(); if (all.length > save.have.length && !save.won) { save.have = all; store(); } }
-    if (G.free && G.state === 'play') { G.showIn = 0; G.t8 = 0; G.goalText('go', 'FREE PLAY'); }
+    if (G.free && G.state === 'play') { G.showIn = 0; G.t8 = 0; if (!G.quest) G.goalText('go', 'FREE PLAY'); }
     $('mapB').classList.toggle('off', !!G.cut);
     if (G.state === 'end' && !MORE.ended) { MORE.ended = 1; if (G.st.next === 'city') saw('city'); if (G.st.id === 'school') { save.won = 1; store(); } }
   };

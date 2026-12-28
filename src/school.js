@@ -95,14 +95,14 @@
   const grass = (x, z) => Math.max(step01(100, 103, Math.abs(x)), step01(-68, -76, z) * step01(26, 30, x), step01(96, 99, z) * step01(24, 27, Math.abs(x)), step01(14, 12, Math.hypot(x + 44, z - 82) - 12)) * (1 - court(x, z)) * (1 - sand(x, z)) * (inRoom(x, z, -2) ? 0 : 1);
   const track = (x, z) => { const d = Math.abs(Math.hypot((x - 2) / 1.15, z - 26) - 43); return step01(5.6, 5, d) * (1 - court(x, z)) * (1 - sand(x, z)); };
   const SITES = [[-10, -40], [58, -64], [84, 28], [-86, 32], [0, 90]];
-  const EX = {};
+  const EX = {}; MORE.LAMPS = [[-24, 104, PI], [24, 104, PI], [44, -30, 0], [-34, 22, .4], [-108, -16, .9], [112, 62, -2.2], [-14, -62, .2]];
   G.LAND.school = {
     title: 'SCHOOL', shore: () => -1e9,
     edge: (x, z) => ((Math.abs(x) / 127) ** 8 + (Math.abs(z - 4) / 111) ** 8) ** (1 / 8),
     h: (x, z) => 5 + grass(x, z) * (.3 + Math.max(0, noise(x * .05, z * .05)) * 1.6 * step01(128, 112, Math.abs(x))) + sand(x, z) * (-.5 + noise(x * .12, z * .12) * .5) + step01(20, 60, z - 122) * 0,
     tint(x, z, y, c, C) {
       const g = grass(x, z), s = sand(x, z), k = court(x, z), t = track(x, z), room = inRoom(x, z, -1);
-      c.copy(C('#b9bdd2')).lerp(C('#e07a5c'), t).lerp(C('#4f9bd0'), k).lerp(C('#e98a4e'), k * step01(13, 12, Math.hypot(x - 86, z - 32))).lerp(C('#7fc256'), g).lerp(C('#f8d79c'), s);
+      c.copy(C('#b9bdd2')).lerp(C('#96685f'), t).lerp(C('#3f6f98'), k).lerp(C('#a87350'), k * step01(13, 12, Math.hypot(x - 86, z - 32))).lerp(C('#5f9a58'), g).lerp(C('#f8d79c'), s);
       if (room) c.copy(C(Math.floor(z / 4) % 2 ? '#d9a468' : '#e2b27a'));
       return [room || g > .01 || s > .01 || k > .01 || t > .01 ? 0 : .55, g];
     },
@@ -120,6 +120,7 @@
       s('slide', -106, 58, { ry: 2.5, s: .85, ao: 12 }); s('bucket', -98, 22, { s: .6, ry: 1, ao: 7 }); s('spade', -76, 52, { s: .6, ry: 2.2, y: .5 }); s('beachball', -70, 26, { s: .6, bounce: 1, ao: 6 });
       s('swings', -44, 82, { ry: .35, ao: 14 }); s('dome', 52, 82, { ry: .2, ao: 13 }); s('tramp', 30, 14, { bounce: 1, ao: 10 }); s('tramp', -52, 6, { id: 't2', bounce: 1, ao: 10 }); s('backpack', -48, 44, { ry: .7, ao: 13 });
       put('hop', 2, 32, { ry: 0, Y: 5, big: 1 });
+      for (const [x, z, r] of MORE.LAMPS) put('lamp', x, z, { ry: r, s: .45, solid: 1, ao: 5 });
       for (const x of [70, 102]) put('line', x, 32, { ry: 0, Y: 5, big: 1, s: 1 }); for (const z of [3, 61]) put('line', 86, z, { ry: PI / 2, Y: 5, big: 1, s: 2.3 });
       for (const [x, z, r] of [[-20, -62, 0], [30, 58, 2.4], [108, -30, -PI / 2], [-112, -14, PI / 2]]) put('bench', x, z, { ry: r, s: .42, solid: 1, ao: 9 });
       for (const [x, z] of [[36, 46], [24, -60], [44, 6]]) put('bin', x, z, { s: .42, solid: 1, ao: 5 });
@@ -135,7 +136,7 @@
       for (const [n, x, z, r] of [['houseC', -184, -60, 1], ['houseA', -184, 0, 1], ['houseD', -184, 60, 1], ['houseB', 184, -70, -1], ['houseD', 184, -10, -1], ['houseC', 184, 50, -1]]) put(n, x, z, { ry: r * PI / 2, s: .5, big: 1 });
       put('bus', 46, 148, { ry: 0, s: .46, big: 1 }); put('car', -52, 150, { ry: PI, s: .5, big: 1 });
       S.high = [['backpack', 20.5, 6.5], ['books', 20, 7.5]].map(([n, top, r]) => ({ t: S[n], x: S[n].x, z: S[n].z, top: H(S[n].x, S[n].z) + top, r }));
-      const C = ['#ff7fb2', '#fff3df', '#ffd23c', '#c79af5'];
+      const C = ['#b06a94', '#d8d6e6', '#c9ae5a', '#8f7fc4'];
       for (let i = 0; i < 1500; i++) { const x = rnd(-128, 128), z = rnd(-106, 116); if (grass(x, z) > .6 && this.edge(x, z) < 1.02) put('tuft', x, z, { s: rnd(.35, .8), tint: Math.random() < .2 ? C[i % 4] : null }); }
     },
     // the arrows: for every goal, which way to go from each place on the ground

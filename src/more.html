@@ -1,6 +1,8 @@
 <div id="talk"></div><div id="nap">Z Z Z...</div>
 <button id="mapB" aria-label="Map"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6.500 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20ZM9 4v13.500M15 6.500V20"/></svg></button>
+<button id="questB" class="off" aria-label="Quests"><b>!</b></button><button id="qask" class="off"><small>QUEST</small><b id="qname"></b><u>START</u></button>
+<div id="quests" class="scr off"><h2>QUESTS</h2><div id="qlist"></div><p>YOUR PRIZES</p><div id="qwear"></div><button id="qX">BACK</button></div>
 <div id="map" class="scr off"><h2>WHERE TO?</h2><div id="mode"><button id="mission">MISSIONS</button><button id="free">FREE PLAY</button></div>
 <div id="places"><button id="m-beach"><i></i><b>THE BEACH</b></button><button id="m-sea"><i></i><b>THE SEA</b></button><button id="m-city"><i></i><b>THE CITY</b></button><button id="m-school"><i></i><b>THE SCHOOL</b></button></div>
 <p id="mapT"></p><button id="mapX">BACK</button></div>
-<script>document.getElementById('title').append(Object.assign(document.createElement('button'),{id:'go3',className:'off',textContent:'MAP'}));document.getElementById('ui').append(document.getElementById('mapB'))</script>
+<script>document.getElementById('title').append(Object.assign(document.createElement('button'),{id:'go3',className:'off',textContent:'MAP'}));document.getElementById('ui').append(...['mapB','questB','qask'].map(i=>document.getElementById(i)))</script>

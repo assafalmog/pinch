@@ -18,7 +18,7 @@
     if (!who) return; if ((talkT -= dt) <= 0) return hush();
     if (who === crab) tv.set(cp().x, cp().y + 4.6, cp().z); else who.top(tv); tv.project(G.cam);
     $('talk').classList.toggle('class', sch?.phase === 'lesson' && !G.cut);
-    const e = $('talk'), w = e.offsetWidth / 2 + 10, x = clamp((tv.x * .5 + .5) * innerWidth, w, innerWidth - w), y = clamp((.5 - tv.y * .5) * innerHeight, e.offsetHeight + 74, innerHeight * .8);
+    const e = $('talk'), w = e.offsetWidth / 2 + 10, x = clamp((tv.x * .5 + .5) * innerWidth, w, innerWidth - w), tip = $('say'), low = !G.cut && tip.classList.contains('on') ? tip.getBoundingClientRect().bottom + 6 : 74, y = clamp((.5 - tv.y * .5) * innerHeight, e.offsetHeight + low, innerHeight * .8); // under the tip, never over it
     e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; e.style.visibility = tv.z > 1 ? 'hidden' : '';
   }
 
@@ -219,7 +219,7 @@
     const mk = i => add(new Person('kid' + i, 2.5, [-95.5, -84, -48, -36.5][i], -58.5, PI));
     sch = { phase: G.free ? 'free' : 'start', kids: [0, 1, 2, 3].map(mk), pads: [], granny: null, n: 0 }; const S = G.S.board;
     sch.kids.forEach((k, i) => { k.act = 'sit'; k.sit = 1.7; k.face = PI; });
-    sch.teacher = add(new Person('teacher', 3.5, -46, -88, 0)); chalk.position.set(S.x, 5 + 14.5, S.z + .75); chalk.visible = true; G.scene.add(chalk); write('1 2 3', 'GOOD MORNING!');
+    sch.teacher = add(new Person('teacher', 3.5, -46, -88, 0)); chalk.position.set(S.x, 5 + 14.5, S.z + .75); chalk.visible = true; G.scene.add(chalk); write('1 2 3', 'GOOD EVENING!');
     sch.door = new T3.Mesh(G.geo('gatedoor'), G.paint()); sch.door.position.set(0, 5, 119); sch.door.castShadow = true; G.scene.add(sch.door);
     sch.swing = [-6, 6].map(x => { const m = new T3.Mesh(G.geo('swing'), G.paint()); const p = G.on(G.S.swings, x, 21.6, 0); m.position.copy(p); m.rotation.y = .35; m.castShadow = true; G.scene.add(m); return m; });
     PADS.forEach(([x, z], i) => { const mat = G.paint(); mat.color.set(PADC[i]); const m = new T3.Mesh(G.geo('pad'), mat), f = new T3.Mesh(new T3.PlaneGeometry(9, 9).rotateX(-PI / 2), new T3.MeshBasicMaterial({ transparent: true, toneMapped: false })); m.receiveShadow = true; m.visible = f.visible = false; G.scene.add(m, f); sch.pads.push({ x, z, m, f, k: 0, t: 0, gone: 1 }); });
@@ -242,6 +242,8 @@
       cp().x = clamp(cp().x, ROOM.x0 + 4, ROOM.x1 - 4); cp().z = clamp(cp().z, ROOM.z0 + 6, ROOM.z1 - 3); if (s.wait > 0 && (s.wait -= dt) <= 0) { s.wait = 0; s.n < s.q.length ? ask() : trick(); }
     }
     if (s.phase === 'run') for (const b of G.shrimps.filter(b => b.boss)) { G.scene.remove(b.root); G.shrimps.splice(G.shrimps.indexOf(b), 1); } // she only fights after the gate
+    if (G.quest && s.granny && s.phase === 'chase') { if (!s.nap) { s.nap = 1; poof(V(s.granny.p.x, 14, s.granny.p.z)); s.granny.gone = 1; s.granny.root.visible = false; hush(); } return; } // she sleeps while the crab is on a quest
+    if (s.nap) { s.nap = 0; s.granny.gone = 0; s.granny.mode = 'wait'; s.head = 3; }
     if ((s.phase === 'chase' || s.phase === 'run') && !G.cut) {
       if ((s.head -= dt) > 0) { s.granny.look(cp()); s.granny.act = s.head > 1.4 ? 'laugh' : null; if (!s.saw && s.head < 2) { s.saw = 1; G.showIn = .3; } }
       else { if (s.granny.mode === 'wait') s.granny.mode = 'walk'; chase(dt); }
